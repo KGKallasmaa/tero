@@ -38,7 +38,7 @@ class ToolRepository:
             SubagentTool(),
         ]
 
-        if env.web_tool_tavily_api_key or (env.web_tool_google_api_key and env.web_tool_google_custom_search_engine_id):
+        if env.web_tool_tavily_api_key or env.web_tool_keenable_api_key or (env.web_tool_google_api_key and env.web_tool_google_custom_search_engine_id):
             self._tools.append(WebTool())
 
     def find_agent_tools(self) -> List[AgentTool]:

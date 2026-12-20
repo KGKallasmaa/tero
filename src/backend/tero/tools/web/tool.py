@@ -70,11 +70,47 @@ class WebSearchLangchainTool(BaseTool):
         tool_usage = ToolUsage(type=UsageType.WEB_SEARCH, quantity=1, cost_per_1k_units=env.web_tool_tavily_cost_per_1k_credits_usd)
         return results, tool_usage
 
+    async def keenable_search(self, query: str) -> Tuple[dict, ToolUsage]:
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            response = await client.post(
+                "https://api.keenable.ai/v1/search",
+                headers={
+                    "X-API-Key": env.web_tool_keenable_api_key.get_secret_value(),
+                    "Content-Type": "application/json",
+                },
+                json={"query": query, "max_results": SEARCH_NUM_RESULTS},
+            )
+            response.raise_for_status()
+            payload = response.json()
+
+        results = {
+            "query": query,
+            "results": [
+                {
+                    "title": item.get("title") or "",
+                    "url": item.get("url") or "",
+                    "content": item.get("snippet") or "",
+                }
+                for item in payload.get("results") or []
+            ],
+        }
+        tool_usage = ToolUsage(
+            type=UsageType.WEB_SEARCH,
+            quantity=1,
+            cost_per_1k_units=env.web_tool_keenable_cost_per_1k_searches_usd,
+        )
+        return results, tool_usage
+
     async def _arun(self, *args: Any, **kwargs: Any) -> ToolMessage:
         query = kwargs.get("query")
         if not query:
             raise UserFacingToolError("Query is required")
-        results, tool_usage = await self.tavily_search(query) if env.web_tool_tavily_api_key else await self.google_search(query)
+        if env.web_tool_tavily_api_key:
+            results, tool_usage = await self.tavily_search(query)
+        elif env.web_tool_keenable_api_key:
+            results, tool_usage = await self.keenable_search(query)
+        else:
+            results, tool_usage = await self.google_search(query)
         return ToolMessage(
             tool_call_id=kwargs.get("tool_call_id"),
             name=self.name,
@@ -207,7 +243,7 @@ class WebTool(AgentTool):
 
     async def build_langchain_tools(self) -> List[BaseTool]:
         tools = []
-        if env.web_tool_google_api_key and env.web_tool_google_custom_search_engine_id or env.web_tool_tavily_api_key:
+        if (env.web_tool_google_api_key and env.web_tool_google_custom_search_engine_id) or env.web_tool_tavily_api_key or env.web_tool_keenable_api_key:
             tools.append(WebSearchLangchainTool())
         # Set max characters for web extraction to half of the available input tokens to prevent overflow
         tools.append(WebExtractLangchainTool(max_extract_length=int((self.agent.model.token_limit) / 2)))

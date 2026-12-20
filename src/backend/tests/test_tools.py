@@ -53,7 +53,7 @@ def stub_web_tool_tavily_ainvoke():
 async def test_find_tools(client: AsyncClient, session: AsyncSession):
     resp = await client.get(f"{BASE_PATH}/tools")
     expected_tools = [DocsTool(), McpTool(), JiraTool(), BrowserTool(), GitHubTool(), YouTrackTool(), ZephyrTool(), PractiTestTool(), RedmineTool(), SqlTool(), AzureDevOpsTool(), CodebaseTool(), NotionTool(), SubagentTool()]
-    if env.web_tool_tavily_api_key or (env.web_tool_google_api_key and env.web_tool_google_custom_search_engine_id):
+    if env.web_tool_tavily_api_key or env.web_tool_keenable_api_key or (env.web_tool_google_api_key and env.web_tool_google_custom_search_engine_id):
         expected_tools.append(WebTool())
     expected_tools.sort(key=lambda t: t.name.casefold())
     assert_response(resp, expected_tools)

@@ -78,6 +78,7 @@ class Settings(BaseSettings):
     tool_oauth_state_ttl_minutes : int
     mcp_tool_oauth_client_registration_ttl_minutes : int
     web_tool_tavily_api_key : Optional[SecretStr] = None
+    web_tool_keenable_api_key : Optional[SecretStr] = None
     web_tool_google_custom_search_engine_id : Optional[str] = None
     web_tool_google_api_key : Optional[SecretStr] = None
     azure_devops_tool_tenant_id : Optional[str] = None
@@ -90,6 +91,7 @@ class Settings(BaseSettings):
     sql_tool_azure_client_secret : Optional[SecretStr] = None
     web_tool_tavily_cost_per_1k_credits_usd : float
     web_tool_google_cost_per_1k_searches_usd : float
+    web_tool_keenable_cost_per_1k_searches_usd : float = 4.0
     browser_tool_playwright_mcp_url : str
     browser_tool_playwright_output_dir : str = "var/playwright-output"
     codebase_tool_repos_path : str = "var/codebase-repos"
@@ -219,6 +221,7 @@ _TENANT_OVERRIDABLE: dict[str, Callable[[Any], Any] | None] = {
     "web_tool_google_custom_search_engine_id": None,
     "web_tool_google_api_key": _decode_tenant_secret,
     "web_tool_tavily_api_key": _decode_tenant_secret,
+    "web_tool_keenable_api_key": _decode_tenant_secret,
     "talentlms_domain": None,
 }
 
